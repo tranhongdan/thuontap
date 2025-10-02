@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi Kiến Thức Tin Học 10</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .container {
+            max-width: 100vw;
+            margin: auto;
+            padding: 1rem;
+            background: #fff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 1rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .header {
+            background-color: #3b82f6;
+            color: #fff;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .card {
+            background-color: #e0f2fe;
+            border-left: 5px solid #06b6d4;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        .card-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #0c4a6e;
+            position: absolute;
+            top: 0.5rem;
+            right: 1rem;
+            opacity: 0.2;
+        }
+        .back-button {
+            background-color: #64748b;
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .back-button:hover {
+            background-color: #475569;
+        }
+        .tab-button {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            border-radius: 0.75rem 0.75rem 0 0;
+            cursor: pointer;
+            background-color: #e2e8f0;
+            transition: background-color 0.2s;
+            font-weight: 600;
+        }
+        .tab-button.active {
+            background-color: #3b82f6;
+            color: #fff;
+        }
+        .tab-content {
+            background-color: #f8fafc;
+            padding: 1rem;
+            border-radius: 0 0.75rem 0.75rem 0.75rem;
+        }
+        
+        /* Game-specific styles */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+        .game-cell {
+            width: 100%;
+            padding-top: 100%; /* 1:1 Aspect Ratio */
+            position: relative;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #fff;
+            background-color: #f87171; /* red-400 */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .game-cell.disarmed {
+            background-color: #34d399; /* green-400 */
+            cursor: default;
+            pointer-events: none;
+            box-shadow: none;
+            transform: none;
+        }
+        .game-cell:hover {
+            transform: scale(1.05);
+        }
+        .game-cell span {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .question-screen {
+            background: #fff;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .question-options button {
+            width: 100%;
+            text-align: left;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            background-color: #e2e8f0;
+            margin-bottom: 0.5rem;
+            transition: background-color 0.2s;
+            font-size: 0.875rem;
+        }
+        .question-options button:hover {
+            background-color: #cbd5e1;
+        }
+        .correct-answer {
+            background-color: #10b981 !important;
+            color: #fff;
+        }
+        .wrong-answer {
+            background-color: #ef4444 !important;
+            color: #fff;
+        }
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f0f0f0;
+            opacity: 0;
+            animation: confetti-fall 2s forwards;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            max-width: 95%;
+            width: 400px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="main-container" class="container">
+
+        
+        <div id="subject-screen" class="screen">
+            <div class="header">
+                <h1 class="text-xl font-bold">KIẾN THỨC TIN HỌC 10</h1>
+                <p class="mt-1 text-sm font-light">Chọn một chủ đề để bắt đầu</p>
+            </div>
+            <div id="subject-list" class="space-y-3">
+                
+            </div>
+        </div>
+
+        
+        <div id="lesson-screen" class="screen hidden">
+            <div class="flex items-center mb-4">
+                <button id="back-to-subjects" class="back-button text-sm">
+                    &larr; Quay lại
+                </button>
+                <h2 id="lesson-header" class="text-xl font-bold ml-2"></h2>
+            </div>
+            <div id="lesson-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                
+            </div>
+        </div>
+
+        
+        <div id="content-screen" class="screen hidden">
+            <div class="flex items-center mb-4">
+                <button id="back-to-lessons" class="back-button text-sm">
+                    &larr; Quay lại
+                </button>
+                <h3 id="content-header" class="text-xl font-bold ml-2"></h3>
+            </div>
+            <div class="flex space-x-1">
+                <button id="knowledge-tab" class="tab-button active text-sm">KIẾN THỨC</button>
+                <button id="quiz-tab" class="tab-button text-sm">CỦNG CỐ</button>
+            </div>
+            <div class="tab-content mt-1 rounded-t-none">
+                <div id="knowledge-content">
+                    
+                </div>
+                <div id="quiz-content" class="hidden">
+                    
+                    <div id="game-container" class="space-y-3">
+                        <div id="quiz-display" class="hidden">
+                            <div id="question-text" class="text-base font-semibold mb-3"></div>
+                            <div id="options-container" class="question-options space-y-1"></div>
+                            <div id="result-message" class="mt-3 p-3 text-sm rounded-lg hidden"></div>
+                            <div class="flex justify-end mt-4">
+                                <button id="back-to-game-button" class="back-button text-sm">Quay lại</button>
+                            </div>
+                        </div>
+                        <div id="game-grid" class="game-grid"></div>
+                        <div id="game-win-message" class="text-center text-xl font-bold text-green-600 hidden">Chúc mừng! Bạn đã gỡ thành công tất cả các quả bom!</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="confetti-container" class="confetti-container"></div>
+    
+    
+    <div id="win-modal-overlay" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h4 class="text-xl font-bold text-blue-600 mb-3">Chúc mừng! Bạn đã vượt qua trò chơi!</h4>
+            <div class="space-y-3">
+                <div>
+                    <label for="student-name" class="block text-left text-gray-700 font-medium mb-1 text-sm">Họ và tên:</label>
+                    <input type="text" id="student-name" class="w-full px-3 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Nhập họ và tên của bạn">
+                </div>
+                <div>
+                    <label for="student-class" class="block text-left text-gray-700 font-medium mb-1 text-sm">Lớp:</label>
+                    <input type="text" id="student-class" class="w-full px-3 py-1.5 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="Nhập lớp của bạn">
+                </div>
+            </div>
+            <button id="save-button" class="mt-4 w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-3 rounded-full transition-colors text-sm">
+                Lưu
+            </button>
+        </div>
+    </div>
+
+    
+    <div id="final-message-modal-overlay" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h4 id="final-message-text" class="text-lg font-bold text-green-600 mb-4"></h4>
+            <button id="complete-button" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-3 rounded-full transition-colors text-sm">
+                Hoàn thành
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const subjects = [
+                { title: "MÁY TÍNH VÀ XÃ HỘI TRI THỨC", lessons: [
+                    "Bài 1. Thông tin và xử lí thông tin",
+                    "Bài 2. Vai trò của thiết bị thông minh và tin học đối với xã hội",
+                    "Bài 3. Một số kiểu dữ liệu và dữ liệu văn bản",
+                    "Bài 4. Hệ nhị phân và dữ liệu số nguyên",
+                    "Bài 5. Dữ liệu logic",
+                    "Bài 6. Dữ liệu âm thanh và hình ảnh",
+                    "Bài 7. Thực hành sử dụng thiết bị số thông dụng"
+                ]},
+                { title: "MẠNG MÁY TÍNH VÀ INTERNET", lessons: [
+                    "Bài 8. Mạng máy tính trong cuộc sống hiện đại",
+                    "Bài 9. An toàn trên không gian mạng",
+                    "Bài 10. Thực hành khai thác tài nguyên trên Internet"
+                ]},
+                { title: "ĐẠO ĐỨC, PHÁP LUẬT VÀ VĂN HOÁ TRONG MÔI TRƯỜNG SỐ", lessons: [
+                    "Bài 11. Ứng xử trên môi trường số. Nghĩa vụ tôn trọng bản quyền"
+                ]},
+                { title: "ỨNG DỤNG TIN HỌC", lessons: [
+                    "Bài 12. Phần mềm thiết kế đồ hoạ",
+                    "Bài 13. Bổ sung các đối tượng đồ hoạ",
+                    "Bài 14. Làm việc với đối tượng đường và văn bản",
+                    "Bài 15. Hoàn thiện hình ảnh đồ hoạ"
+                ]},
+                { title: "GIẢI QUYẾT VẤN ĐỀ VỚI SỰ TRỢ GIÚP CỦA MÁY TÍNH", lessons: [
+                    "Bài 16. Ngôn ngữ lập trình bậc cao và Python",
+                    "Bài 17. Biến và lệnh gán",
+                    "Bài 18. Các lệnh vào ra đơn giản",
+                    "Bài 19. Câu lệnh rẽ nhánh if",
+                    "Bài 20. Câu lệnh lặp for",
+                    "Bài 21. Câu lệnh lặp while",
+                    "Bài 22. Kiểu dữ liệu danh sách",
+                    "Bài 23. Một số lệnh làm việc với dữ liệu danh sách",
+                    "Bài 24. Xâu kí tự",
+                    "Bài 25. Một số lệnh làm việc với xâu kí tự",
+                    "Bài 26. Hàm trong Python",
+                    "Bài 27. Tham số của hàm",
+                    "Bài 28. Phạm vi của biến",
+                    "Bài 29. Nhận biết lỗi chương trình",
+                    "Bài 30. Kiểm thử và gỡ lỗi chương trình",
+                    "Bài 31. Thực hành viết chương trình đơn giản",
+                    "Bài 32. Ôn tập lập trình Python"
+                ]},
+                { title: "HƯỚNG NGHIỆP VỚI TIN HỌC", lessons: [
+                    "Bài 33. Nghề thiết kế đồ hoạ máy tính",
+                    "Bài 34. Nghề phát triển phần mềm"
+                ]}
+            ];
+
+            const questions_lesson1 = [
+                { question: "Khái niệm đúng và đầy đủ nhất khi nói về thông tin là gì?", options: ["Là dữ liệu được đưa vào máy tính để máy tính có thể nhận biết và xử lí.", "Là tất cả những gì mang lại cho chúng ta hiểu biết.", "Là ý nghĩa của dữ liệu.", "Là một thứ có tính toàn vẹn."], correct: 1, explanation: "Thông tin là tất cả những gì mang lại cho chúng ta sự hiểu biết về thế giới xung quanh và về chính bản thân mình." },
+                { question: "Khái niệm đúng và đầy đủ nhất khi nói về dữ liệu trong tin học là gì?", options: ["Là thông tin được đưa vào máy tính để máy tính có thể nhận biết, xử lí được.", "Là tất cả những gì mang lại cho chúng ta hiểu biết.", "Là ý nghĩa của thông tin.", "Là một thứ có tính toàn vẹn."], correct: 0, explanation: "Dữ liệu là dạng thể hiện của thông tin, được đưa vào máy tính để lưu trữ và xử lý." },
+                { question: "Thông tin là gì của dữ liệu?", options: ["Là thông tin được đưa vào máy tính.", "Là tất cả những gì mang lại cho chúng ta hiểu biết.", "Là ý nghĩa.", "Là tính toàn vẹn."], correct: 2, explanation: "Thông tin chính là ý nghĩa chứa đựng bên trong dữ liệu. Dữ liệu chỉ là các ký hiệu, còn thông tin là cái chúng ta hiểu được từ các ký hiệu đó." },
+                { question: "Quá trình xử lý thông tin của máy tính gồm mấy bước?", options: ["2", "3", "4", "5"], correct: 1, explanation: "Quá trình này gồm 3 bước cơ bản: Tiếp nhận dữ liệu, Xử lý dữ liệu và Đưa ra kết quả." },
+                { question: "Bước nào không nằm trong quá trình xử lý thông tin của máy tính?", options: ["Tiếp nhận dữ liệu", "Xử lý dữ liệu", "Đưa ra kết quả", "Kiểm tra, đánh giá dữ liệu"], correct: 3, explanation: "Kiểm tra và đánh giá dữ liệu là một phần của bước xử lý, không phải là một bước riêng biệt trong mô hình 3 bước cơ bản." },
+                { question: "Về dữ liệu của một bài giảng, ý kiến nào sau đây là đúng: Tuấn: 'Ghi chú trong sách là dữ liệu', Đăng: 'Tệp Powerpoint của thầy là dữ liệu', Thảo: 'Tệp audio bài giảng là dữ liệu'?", options: ["Chỉ Đăng đúng", "Cả 3 bạn đều đúng", "Đăng và Thảo đúng", "Tuấn và Thảo đúng"], correct: 1, explanation: "Tất cả các dạng (ghi chú, tệp Powerpoint, tệp âm thanh) đều là các cách thể hiện khác nhau của cùng một thông tin bài giảng, do đó tất cả đều là dữ liệu." },
+                { question: "Việc tiếp nhận dữ liệu trong quá trình xử lý thông tin của máy tính thường có mấy cách?", options: ["4", "3", "2", "1"], correct: 2, explanation: "Hai cách phổ biến là: nhận dữ liệu từ thiết bị (USB, máy quét,...) và nhận dữ liệu do con người nhập vào (bàn phím, chuột)." },
+                { question: "Việc đưa ra kết quả trong quá trình xử lý thông tin của máy tính thường theo mấy cách?", options: ["4", "3", "2", "1"], correct: 2, explanation: "Hai cách chính là: hiển thị thành thông tin con người có thể hiểu (trên màn hình, loa) hoặc lưu thành dữ liệu trên vật mang tin (USB, đĩa cứng)." },
+                { question: "Với vai trò là ý nghĩa của dữ liệu, thông tin có tính chất quan trọng nào?", options: ["Tính toàn vẹn", "Tính đúng đắn", "Tính độc lập", "Tính an toàn và bảo mật"], correct: 0, explanation: "Thông tin cần có tính toàn vẹn. Nếu dữ liệu không đầy đủ, thông tin có thể bị sai lệch hoặc không thể xác định được." },
+                { question: "Định nghĩa nào về Byte là đúng?", options: ["Là một kí tự.", "Là một dãy 8 chữ số.", "Là đơn vị dữ liệu 8 bit.", "Là đơn vị đo tốc độ của máy tính."], correct: 2, explanation: "Byte là đơn vị lưu trữ dữ liệu cơ bản trong máy tính, bao gồm một chuỗi 8 bit." },
+                { question: "3 MB (Megabyte) tương đương với bao nhiêu KB (Kilobyte)?", options: ["24 KB", "3072 KB", "3 x 2^20 KB", "8 KB"], correct: 1, explanation: "1 MB = 1024 KB. Do đó, 3 MB = 3 * 1024 = 3072 KB." },
+                { question: "64 GB (Gigabyte) tương đương với bao nhiêu MB (Megabyte)?", options: ["3072 MB", "64 x 2^10 MB", "64 x 2^20 MB", "1024 MB"], correct: 1, explanation: "1 GB = 1024 MB (hoặc 2^10 MB). Do đó, 64 GB = 64 x 1024 MB = 64 x 2^10 MB." },
+                { question: "4096 MB (Megabyte) tương đương với bao nhiêu GB (Gigabyte)?", options: ["8 GB", "4096 x 2^10 GB", "4 GB", "1024 GB"], correct: 2, explanation: "1 GB = 1024 MB. Do đó, 4096 MB = 4096 / 1024 = 4 GB." },
+                { question: "Phương án nào sắp xếp các đơn vị lưu trữ dữ liệu sai thứ tự từ nhỏ đến lớn?", options: ["B, MB, KB, GB", "KB, MB, GB, TB", "PB, EB, ZB, YB", "MB, GB, TB, PB"], correct: 0, explanation: "Thứ tự đúng là Byte (B), Kilobyte (KB), Megabyte (MB), Gigabyte (GB). Phương án A đã sắp xếp sai vị trí của MB và KB." },
+                { question: "Các đơn vị đo dữ liệu (KB, MB, GB,...) hơn kém nhau bao nhiêu lần?", options: ["10 lần", "2 x 10 lần", "2^10 lần", "1024 x 1024 lần"], correct: 2, explanation: "Mỗi đơn vị đo lường liền kề hơn kém nhau 2^10 lần, tức là 1024 lần." },
+                { question: "Trong các thiết bị sau: Đồng hồ cơ, Đĩa hát, Bộ thu phát wifi, Thẻ nhớ, Máy tính xách tay, đâu không phải là thiết bị số?", options: ["Đồng hồ, thẻ nhớ", "Đồng hồ, đĩa hát", "Đĩa hát, bộ thu phát wifi", "Bộ thu phát wifi, thẻ nhớ"], correct: 1, explanation: "Đồng hồ cơ và đĩa hát là các thiết bị analog, chúng không xử lý thông tin dưới dạng số (dãy bit)." },
+                { question: "Đâu là nhóm các thiết bị số trong các lựa chọn sau?", options: ["Bộ thu phát wifi, thẻ nhớ, máy tính xách tay", "Đồng hồ, đĩa hát, thẻ nhớ", "Đĩa hát, bộ thu phát wifi, thẻ nhớ", "Đồng hồ, bộ thu phát wifi, máy tính xách tay"], correct: 0, explanation: "Bộ thu phát wifi, thẻ nhớ và máy tính xách tay đều là các thiết bị hoạt động dựa trên việc xử lý, lưu trữ hoặc truyền dữ liệu số." },
+                { question: "Phương án nào sau đây không phải là một chức năng chính của thiết bị số?", options: ["Lưu trữ thông tin", "Tính toán chính xác", "Xử lý thông tin", "Truyền thông"], correct: 1, explanation: "Tính toán chính xác là một đặc điểm thuộc chức năng 'xử lý thông tin', không phải là một chức năng chính riêng biệt ngang hàng với Lưu trữ, Xử lý và Truyền thông." },
+                { question: "Đâu là phương án sai khi nói về ưu điểm của thiết bị số?", options: ["Giúp xử lý thông tin rất nhanh với độ chính xác cao, làm việc liên tục.", "Có khả năng lưu trữ dữ liệu với dung lượng lớn, giá thành rẻ.", "Giúp thực hiện thủ công nhiều công việc một cách chính xác.", "Có khả năng truyền tin với tốc độ rất lớn."], correct: 2, explanation: "Thiết bị số giúp 'tự động hóa' công việc, trái ngược với việc 'thực hiện thủ công'." },
+                { question: "Một cuốn sách cần 75 MB để số hóa. Để lưu trữ 1200 cuốn sách, cần khoảng bao nhiêu GB?", options: ["128 GB", "90 GB", "1,228,800 GB", "76,800 GB"], correct: 1, explanation: "Tổng dung lượng: 1200 * 75 MB = 90000 MB. Đổi ra GB: 90000 / 1024 ≈ 87.89 GB, gần nhất với 90 GB." },
+                { question: "Một tập tài liệu cần 45 MB để số hóa. 100 tập tài liệu như vậy có thể chứa hết trong một thẻ nhớ 4 GB không?", options: ["Không thể", "Có thể"], correct: 0, explanation: "Tổng dung lượng cần: 100 * 45 MB = 4500 MB. Dung lượng thẻ nhớ: 4 GB = 4 * 1024 = 4096 MB. Vì 4500 > 4096 nên không thể chứa hết." },
+                { question: "Kích thước trung bình của một ảnh thẻ là 60KB. Một thẻ nhớ 4GB có thể chứa hết ảnh của 73 giáo viên không?", options: ["Có", "Không"], correct: 0, explanation: "Tổng dung lượng cần: 73 * 60 KB ≈ 4380 KB. 4380 KB ≈ 4.28 MB. Dung lượng thẻ nhớ 4 GB (tức 4096 MB) lớn hơn rất nhiều so với 4.28 MB nên hoàn toàn có thể chứa được." }
+            ];
+
+            const questions_lesson2 = [
+                { question: "Chúng ta từng nghe rất nhiều thứ gắn với từ “Smart” như “smart TV”, “smart phone”, “smart watch”. Đó là tên gọi của các thiết bị thông minh. Vậy máy tính xách tay có phải thiết bị thông minh?", options: ["Không", "Có"], correct: 1, explanation: "Máy tính xách tay là một thiết bị thông minh vì nó có hệ điều hành, khả năng kết nối mạng và chạy các phần mềm." },
+                { question: "Có thể hiểu cách đơn giản, thiết bị thông minh là gì?", options: ["thiết bị điện tử có thể hoạt động một cách tự chủ trong một mức độ nhất định nhờ các phần mềm điều khiển được cài đặt sẵn.", "thiết bị không có khả năng kết nối, không hoạt động tự chủ", "truyền dữ liệu một cách tự động và có khả năng chọn lọc", "làm được nhiều việc cùng lúc."], correct: 0, explanation: "Đây là định nghĩa cốt lõi của thiết bị thông minh." },
+                { question: "Thiết bị nào sau đây là thiết bị thông minh?", options: ["Đồng hồ lịch vạn niên, máy ảnh số", "Đồng hồ lịch vạn niên, camera kết nối internet", "Điện thoại di động, camera kết nối internet", "Camera kết nối internet, máy ảnh số"], correct: 2, explanation: "Điện thoại di động và camera kết nối Internet đều có khả năng kết nối mạng và hoạt động tự chủ." },
+                { question: "Thiết bị nào sau đây là không phải thiết bị thông minh?", options: ["Điện thoại di động, camera kết nối internet", "Đồng hồ lịch vạn niên, camera kết nối internet", "Đồng hồ lịch vạn niên, máy ảnh số", "Camera kết nối internet, máy ảnh số"], correct: 2, explanation: "Đồng hồ lịch vạn niên và máy ảnh số (loại phổ thông) không có khả năng kết nối mạng hoặc chạy ứng dụng phức tạp." },
+                { question: "Thế giới đã trải qua bao nhiêu cuộc cách mạng công nghiệp?", options: ["3", "4", "5", "6"], correct: 0, explanation: "Theo đáp án được cung cấp trong tài liệu." },
+                { question: "CMCN lần thứ mấy - chuyển từ lao động thủ công sang cơ giới và dấu ấn là động cơ hơi nước?", options: ["CMCN lần thứ nhất (cuối thế kỉ XVIII đầu thế kỉ XIX)", "CMCN lần thứ hai (cuối thế kỉ XIX đầu thế kỉ XX)", "CMCN lần thứ ba (cuối thế kỉ XX đầu thế kỉ XXI)", "CMCN lần thứ tư (đầu thế kỉ XXI)"], correct: 0, explanation: "Đây là đặc trưng của cuộc cách mạng công nghiệp lần thứ nhất." },
+                { question: "CMCN lần thứ mấy – công nghiệp phát triển; điện năng được dùng phổ biến; sản xuất dây chuyền tập trung?", options: ["CMCN lần thứ nhất (cuối thế kỉ XVIII đầu thế kỉ XIX)", "CMCN lần thứ hai (cuối thế kỉ XIX đầu thế kỉ XX)", "CMCN lần thứ ba (cuối thế kỉ XX đầu thế kỉ XXI)", "CMCN lần thứ tư (đầu thế kỉ XXI)"], correct: 1, explanation: "Việc ứng dụng điện năng và sản xuất dây chuyền là đột phá của CMCN lần thứ hai." },
+                { question: "CMCN lần thứ mấy – máy tính hỗ trợ con người trong hoạt động trí tuệ. Tin học làm thay đổi cuộc sống?", options: ["CMCN lần thứ nhất (cuối thế kỉ XVIII đầu thế kỉ XIX)", "CMCN lần thứ hai (cuối thế kỉ XIX đầu thế kỉ XX)", "CMCN lần thứ ba (cuối thế kỉ XX đầu thế kỉ XXI)", "CMCN lần thứ tư (đầu thế kỉ XXI)"], correct: 2, explanation: "CMCN lần thứ ba còn được gọi là cách mạng số, với sự phát triển của máy tính." },
+                { question: "CMCN lần thứ mấy – Hệ thống IoT và các hệ thống kết hợp thực - ảo trở nên phổ biến?", options: ["CMCN lần thứ nhất (cuối thế kỉ XVIII đầu thế kỉ XIX)", "CMCN lần thứ hai (cuối thế kỉ XIX đầu thế kỉ XX)", "CMCN lần thứ ba (cuối thế kỉ XX đầu thế kỉ XXI)", "CMCN lần thứ tư (đầu thế kỉ XXI)"], correct: 3, explanation: "IoT và hệ thống thực-ảo là những công nghệ cốt lõi của CMCN 4.0." },
+                { question: "theo tìm hiểu trong sách tin học lớp 10 – bài 2, IoT nghĩa là gì?", options: ["Điện toán đám mây", "Kết nối vạn vật", "Dữ liệu lớn"], correct: 1, explanation: "IoT là viết tắt của Internet of Things, nghĩa là 'Vạn vật kết nối'." },
+                { question: "theo tìm hiểu sách tin học lớp 10 – bài 2, Cloud Computing là gì?", options: ["Điện toán đám mây", "Kết nối vạn vật", "Dữ liệu lớn"], correct: 0, explanation: "'Cloud Computing' chính là 'Điện toán đám mây'." },
+                { question: "theo tìm hiểu trong sách tin học lớp 10 – bài 2, Big Data nghĩa là gì?", options: ["Điện toán đám mây", "Kết nối vạn vật", "Dữ liệu lớn"], correct: 2, explanation: "'Big Data' có nghĩa là 'Dữ liệu lớn'." }
+            ];
+            
+            const questions_lesson7 = [
+                { question: "Các thiết bị số trong đó tích hợp một số chức năng hữu ích cho người dùng trong đời sống hàng ngày là", options: ["Thiết bị thông minh.", "Thiết bị số hóa.", "Trợ thủ số cá nhân.", "Thiết bị hỗ trợ số."], correct: 2, explanation: "Theo định nghĩa, trợ thủ số cá nhân (PDA) là các thiết bị số tích hợp nhiều chức năng hữu ích." },
+                { question: "Đâu không phải một trợ thủ cá nhân?", options: ["Máy tính bảng.", "Đồng hồ thông minh.", "Đồng hồ cơ.", "Điện thoại thông minh."], correct: 2, explanation: "Đồng hồ cơ là thiết bị cơ học, không phải thiết bị số và không phải là một trợ thủ số cá nhân." },
+                { question: "Đặc điểm quan trọng của trợ thủ số cá nhân (PDA) là?", options: ["Có bộ nhớ lớn, có khả năng kết nối wifi.", "Nhỏ gọn, có khả năng kết nối mạng.", "Có chức năng liên lạc.", "Có khả năng kết nối mạng."], correct: 1, explanation: "Hai đặc điểm quan trọng và nổi bật nhất của PDA là thiết kế nhỏ gọn và khả năng kết nối mạng." },
+                { question: "Màn hình chính điện thoại thông minh thường không có?", options: ["Thanh trạng thái.", "Thanh truy cập nhanh các ứng dụng hay dùng.", "Định vị vị trí.", "Các biểu tượng ứng dụng cài trên máy."], correct: 2, explanation: "Định vị vị trí (GPS) là một chức năng, không phải là một thành phần luôn hiển thị trên màn hình chính." },
+                { question: "Khi quan sát màn hình làm việc của điện thoại thông minh. Nội dung hiển thị tình trạng kết nối, thời gian hiện tại, tỉ lệ % pin còn lại… là?", options: ["Thanh trạng thái", "Các biểu tượng", "Thanh truy cập nhanh", "Thanh điều hướng."], correct: 0, explanation: "Đây là chức năng của thanh trạng thái, thường nằm ở cạnh trên cùng của màn hình." },
+                { question: "Khi quan sát màn hình làm việc của điện thoại thông minh. Nội dung hiển thị các ứng dụng được nhà sản xuất cài đặt sẵn hoặc do người dùng cài đặt đều được liệt kê… là?", options: ["Thanh trạng thái", "Các biểu tượng", "Thanh truy cập nhanh", "Thanh điều hướng."], correct: 1, explanation: "Đây là các biểu tượng (icon) của ứng dụng, được sắp xếp trên màn hình chính." },
+                { question: "Khi quan sát màn hình làm việc của điện thoại thông minh. Nội dung hiển thị các ứng dụng hay dùng, được lặp lại ở cuối tất cả các trạng của màn hình chính là?", options: ["Thanh trạng thái", "Các biểu tượng", "Thanh truy cập nhanh", "Thanh điều hướng."], correct: 2, explanation: "Đây là thanh truy cập nhanh (dock), giúp người dùng mở các ứng dụng thường xuyên một cách tiện lợi." },
+                { question: "Khi quan sát màn hình làm việc của điện thoại thông minh. Hầu hết các thiết bị sử dụng hệ điều hành Android không trang bị nút Home vật lí, thay vào đó là các nút ảo ở dưới màn hình cảm ứng như nút Quay lại (back) và nút hiển thị danh sách tất cả các ứng dụng đang chạy là nút Tổng quan (Overview) là?", options: ["Thanh trạng thái", "Các biểu tượng", "Thanh truy cập nhanh", "Thanh điều hướng."], correct: 3, explanation: "Đây là chức năng của thanh điều hướng, cung cấp các nút cơ bản để tương tác với hệ điều hành." },
+                { question: "Điện thoại thông minh khác với điện thoại thường ở điểm nào", options: ["Điện thoại thông minh có khả năng thực hiện một số tính toán phức tạp", "Điện thoại thông minh có khả năng cài đặt một số phần mềm ứng dụng nên có thể truy cập Internet và hiển thị dữ liệu đa phương tiện.", "Điện thoại thông minh với hệ điều hành có các tính năng \"thông minh\" hơn so với điện thoại thường.", "Tất cả các đáp án trên đều đúng."], correct: 3, explanation: "Tất cả các yếu tố trên đều là điểm khác biệt quan trọng giữa điện thoại thông minh và điện thoại thường." },
+                { question: "Kể tên các ứng dụng có trong hình theo thứ tự từ trái sang phải: ", options: ["Gmail, Cài đặt, Lịch, Báo thức.", "Email, Cài đặt, Sự kiện, Báo thức.", "Email, Cài đặt, Lịch, Đồng hồ.", "Gmail, Cài đặt, Lịch hẹn, Đồng hồ."], correct: 2, explanation: "Các biểu tượng tương ứng là Email, Cài đặt, Lịch và Đồng hồ." },
+                { question: "Điện thoại thông minh được kết nối internet bằng cách nào?", options: ["Qua dịch vụ 3G, 4G, 5G.", "Kết nối gián tiếp qua wifi.", "Tất cả các phương án kết nối trên.", "Không thể kết nối."], correct: 2, explanation: "Điện thoại thông minh có thể kết nối Internet qua cả dữ liệu di động (3G, 4G, 5G) và Wifi." },
+                { question: "Các LAN có thể kết nối với nhau thông qua thiết bị nào?", options: ["Switch.", "HUB.", "Router.", "Không có."], correct: 2, explanation: "Router (bộ định tuyến) là thiết bị dùng để kết nối các mạng LAN khác nhau lại với nhau." },
+                { question: "Chọn phát biểu đúng?", options: ["Mạng cục bộ không có chủ sở hữu.", "Mạng internet có chủ sở hữu.", "Phạm vi của mạng internet là toàn cầu.", "Mạng cục bộ không thể lắp đặt trong gia đình."], correct: 2, explanation: "Internet là một mạng lưới toàn cầu, không thuộc sở hữu của riêng bất kỳ ai và có phạm vi trên toàn thế giới." },
+                { question: "Kết nối nào không phải là kết nối phổ biến trên các PDA hiện nay?", options: ["Wifi", "Bluetooth", "Hồng ngoại", "USB"], correct: 2, explanation: "Cổng hồng ngoại đã từng phổ biến nhưng hiện nay rất hiếm gặp trên các PDA, đã được thay thế bởi Wifi và Bluetooth." },
+                { question: "Điện thoại thông minh khác với điện thoại di động thường ở điểm nào?", options: ["Có danh bạ.", "Có thể nhắn tin.", "Có thể kết nối internet.", "Có hệ điều hành và có thể chạy được với một số ứng dụng."], correct: 2, explanation: "Khả năng kết nối Internet là một trong những đặc điểm nổi bật giúp phân biệt điện thoại thông minh với điện thoại phổ thông." }
+            ];
+
+            const questions_lesson8 = [
+                { question: "Phạm vị sử dụng của Internet là?", options: ["Chỉ trong gia đình", "Chỉ trong một cơ quan", "Toàn cầu"], correct: 2, explanation: "Internet là mạng có quy mô toàn cầu, kết nối các máy tính và mạng máy tính trên khắp thế giới." },
+                { question: "Theo phạm vi địa lý, các mạng máy tính có thể chia thành mấy loại?", options: ["1", "2", "3", "4"], correct: 1, explanation: "Người ta thường chia thành 2 loại chính là Mạng cục bộ (LAN) và Mạng diện rộng (WAN)." },
+                { question: "Mạng có phạm vi nhỏ như gia đình, trường học hay công ty là…?", options: ["Mạng cục bộ (Local Area Network, viết tắt là LAN)", "Mạng diện rộng (Wide Area Network, viết tắt là WAN)"], correct: 0, explanation: "Mạng cục bộ (LAN) là mạng có phạm vi địa lí nhỏ." },
+                { question: "Mạng được hình thành bằng cách liên kết các mạng có phạm vi nhỏ như gia đình, trường học hay công ty, hoặc các máy tính đơn lẻ là…?", options: ["Mạng cục bộ (Local Area Network, viết tắt là LAN)", "Mạng diện rộng (Wide Area Network, viết tắt là WAN)"], correct: 1, explanation: "Mạng diện rộng (WAN) kết nối các mạng LAN lại với nhau trên một phạm vi địa lý lớn." },
+                { question: "Internet là mạng…?", options: ["Mạng cục bộ trong gia đình, trường học hay cơ quan.", "Mạng diện rộng trong phạm vi gia đình, trường học hay cơ quan", "Mạng diện rộng có quy mô toàn cầu.", "Các cơ quan, trường học, gia đình có thể lắp đặt mạng cục bộ."], correct: 2, explanation: "Internet là một mạng WAN đặc biệt, có quy mô trên toàn cầu." },
+                { question: "Báo điện tử, giúp mọi người có thể đọc tin tức hằng ngày, thư điện tử Gmail có phải dịch vụ đám mây hay không?", options: ["Có", "Không"], correct: 0, explanation: "Có, đây là các ví dụ về dịch vụ đám mây loại SaaS (Phần mềm như một dịch vụ), nơi người dùng sử dụng ứng dụng qua internet mà không cần cài đặt." }
+            ];
+
+            const subjectList = document.getElementById('subject-list');
+            const lessonList = document.getElementById('lesson-list');
+            const subjectScreen = document.getElementById('subject-screen');
+            const lessonScreen = document.getElementById('lesson-screen');
+            const contentScreen = document.getElementById('content-screen');
+            const lessonHeader = document.getElementById('lesson-header');
+            const contentHeader = document.getElementById('content-header');
+            const backToSubjectsBtn = document.getElementById('back-to-subjects');
+            const backToLessonsBtn = document.getElementById('back-to-lessons');
+            const knowledgeTab = document.getElementById('knowledge-tab');
+            const quizTab = document.getElementById('quiz-tab');
+            const knowledgeContent = document.getElementById('knowledge-content');
+            const quizContent = document.getElementById('quiz-content');
+            
+            // Game elements
+            const gameGrid = document.getElementById('game-grid');
+            const quizDisplay = document.getElementById('quiz-display');
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const resultMessage = document.getElementById('result-message');
+            const backToGameButton = document.getElementById('back-to-game-button');
+            const gameWinMessage = document.getElementById('game-win-message');
+            const confettiContainer = document.getElementById('confetti-container');
+            const winModalOverlay = document.getElementById('win-modal-overlay');
+            const studentNameInput = document.getElementById('student-name');
+            const studentClassInput = document.getElementById('student-class');
+            const saveButton = document.getElementById('save-button');
+            const finalMessageModalOverlay = document.getElementById('final-message-modal-overlay');
+            const finalMessageText = document.getElementById('final-message-text');
+            const completeButton = document.getElementById('complete-button');
+
+            let currentSubjectLessons = [];
+            let questionsData = [];
+            let correctAnswersCount = 0;
+            let currentQuestionIndex = -1;
+            let disarmedCells = new Set();
+            let currentLessonTitle = "";
+
+            function shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            function startGame() {
+                correctAnswersCount = 0;
+                disarmedCells.clear();
+                gameWinMessage.classList.add('hidden');
+                quizDisplay.classList.add('hidden');
+                gameGrid.classList.remove('hidden');
+                questionsData = getQuestionsForLesson(currentLessonTitle);
+                renderGameGrid();
+            }
+
+            function getQuestionsForLesson(lessonTitle) {
+                if (lessonTitle === "Bài 1. Thông tin và xử lí thông tin") {
+                    return shuffle([...questions_lesson1]);
+                } else if (lessonTitle === "Bài 2. Vai trò của thiết bị thông minh và tin học đối với xã hội") {
+                    return shuffle([...questions_lesson2]);
+                } else if (lessonTitle === "Bài 7. Thực hành sử dụng thiết bị số thông dụng") {
+                    return shuffle([...questions_lesson7]);
+                } else if (lessonTitle === "Bài 8. Mạng máy tính trong cuộc sống hiện đại") {
+                    return shuffle([...questions_lesson8]);
+                } else {
+                    // Trả về một bộ câu hỏi mặc định cho các bài khác
+                    return shuffle([...questions_lesson1]); 
+                }
+            }
+
+            function renderGameGrid() {
+                gameGrid.innerHTML = '';
+                const totalCells = questionsData.length;
+                let columns = 5;
+                if (totalCells <= 6) {
+                    columns = 3;
+                } else if (totalCells <= 10) {
+                    columns = 5;
+                } else if (totalCells <= 15) {
+                    columns = 5;
+                }
+                gameGrid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+
+                for (let i = 0; i < totalCells; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'game-cell';
+                    cell.dataset.index = i;
+                    cell.innerHTML = `<span>${i + 1}</span><span class="absolute top-2 right-2 text-sm">💣</span>`;
+                    if (disarmedCells.has(i)) {
+                        cell.classList.add('disarmed');
+                        cell.innerHTML = `<span>✅</span>`;
+                    } else {
+                        cell.addEventListener('click', () => showQuestion(i));
+                    }
+                    gameGrid.appendChild(cell);
+                }
+            }
+            
+            function showQuestion(index) {
+                currentQuestionIndex = index;
+                gameGrid.classList.add('hidden');
+                quizDisplay.classList.remove('hidden');
+                resultMessage.classList.add('hidden');
+                backToGameButton.classList.add('hidden');
+
+                const question = questionsData[index];
+                questionText.innerHTML = `Câu hỏi ${index + 1}: ${question.question}`;
+                optionsContainer.innerHTML = '';
+                
+                const shuffledOptions = shuffle([...question.options]);
+                const originalCorrectOption = question.options[question.correct];
+                const newCorrectIndex = shuffledOptions.indexOf(originalCorrectOption);
+
+                shuffledOptions.forEach((option, i) => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.className = 'rounded-lg p-2 text-left transition-colors duration-200';
+                    button.addEventListener('click', () => checkAnswer(i, newCorrectIndex, question.explanation, index));
+                    optionsContainer.appendChild(button);
+                });
+            }
+
+            function checkAnswer(selectedIndex, correctIndex, explanation, questionCellIndex) {
+                const buttons = optionsContainer.querySelectorAll('button');
+                buttons.forEach(button => button.disabled = true);
+                
+                if (selectedIndex === correctIndex) {
+                    buttons[selectedIndex].classList.add('correct-answer');
+                    resultMessage.innerHTML = `<strong>Chính xác!</strong> ${explanation}`;
+                    resultMessage.className = 'mt-3 p-2 text-sm rounded-lg bg-green-200 text-green-800';
+                    correctAnswersCount++;
+                    disarmedCells.add(questionCellIndex);
+                    showConfetti();
+                    
+                    if (correctAnswersCount === questionsData.length) {
+                        setTimeout(showWinModal, 2000);
+                        return;
+                    }
+
+                } else {
+                    buttons[selectedIndex].classList.add('wrong-answer');
+                    buttons[correctIndex].classList.add('correct-answer');
+                    resultMessage.innerHTML = `<strong>Sai rồi.</strong> Đáp án đúng là: "${buttons[correctIndex].textContent}". ${explanation}`;
+                    resultMessage.className = 'mt-3 p-2 text-sm rounded-lg bg-red-200 text-red-800';
+                    setTimeout(startGame, 2500);
+                    return;
+                }
+                
+                resultMessage.classList.remove('hidden');
+                backToGameButton.classList.remove('hidden');
+            }
+
+            function showWinModal() {
+                quizDisplay.classList.add('hidden');
+                gameGrid.classList.add('hidden');
+                winModalOverlay.classList.remove('hidden');
+            }
+
+            saveButton.addEventListener('click', () => {
+                const studentName = studentNameInput.value.trim();
+                const studentClass = studentClassInput.value.trim();
+                
+                if (studentName === "" || studentClass === "") {
+                    const originalMsg = finalMessageText.textContent;
+                    finalMessageText.textContent = "Vui lòng nhập đầy đủ họ tên và lớp.";
+                    setTimeout(() => {
+                        if (finalMessageText.textContent === "Vui lòng nhập đầy đủ họ tên và lớp."){
+                           finalMessageText.textContent = originalMsg; 
+                        }
+                    }, 2000);
+                    return;
+                }
+
+                winModalOverlay.classList.add('hidden');
+                finalMessageText.textContent = `HS ${studentName} lớp ${studentClass} đã hoàn thành nội dung CCKT Bài học`;
+                finalMessageModalOverlay.classList.remove('hidden');
+            });
+            
+            async function saveDataToGoogleSheet(data) {
+                // !!! QUAN TRỌNG: THAY THẾ URL DƯỚI ĐÂY BẰNG URL WEB APP GOOGLE APPS SCRIPT CỦA BẠN.
+                // HƯỚNG DẪN:
+                // 1. Mở Google Sheet của bạn.
+                // 2. Vào "Tiện ích mở rộng" -> "Apps Script".
+                // 3. Dán code sau vào trình soạn thảo (xóa code mặc định):
+                //    function doPost(e) {
+                //      try {
+                //        var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+                //        var data = JSON.parse(e.postData.contents);
+                //        sheet.appendRow([data.timestamp, data.studentName, data.studentClass, data.lesson, data.message]);
+                //        return ContentService.createTextOutput(JSON.stringify({result: "success"})).setMimeType(ContentService.MimeType.JSON);
+                //      } catch (error) {
+                //        return ContentService.createTextOutput(JSON.stringify({result: "error", message: error.toString()})).setMimeType(ContentService.MimeType.JSON);
+                //      }
+                //    }
+                // 4. Lưu dự án (biểu tượng đĩa mềm).
+                // 5. Nhấp vào "Triển khai" -> "Nội dung triển khai mới".
+                // 6. Chọn loại là "Ứng dụng web".
+                // 7. Trong phần "Ai có quyền truy cập", chọn "Bất kỳ ai".
+                // 8. Nhấp "Triển khai". Cấp quyền cho script nếu được hỏi.
+                // 9. Sao chép URL ứng dụng web được cung cấp và dán vào biến 'googleSheetURL' dưới đây.
+                const googleSheetURL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+                if (googleSheetURL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE') {
+                    console.log("Chưa cấu hình Google Sheet URL. Dữ liệu chỉ được in ra console.");
+                    console.log("Dữ liệu minh chứng:", data);
+                    // Đóng modal và reset game ngay cả khi chưa có URL
+                    finalMessageModalOverlay.classList.add('hidden');
+                    studentNameInput.value = '';
+                    studentClassInput.value = '';
+                    startGame();
+                    return;
+                }
+
+                completeButton.textContent = 'Đang lưu...';
+                completeButton.disabled = true;
+
+                try {
+                    const response = await fetch(googleSheetURL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        cache: 'no-cache',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data),
+                        redirect: 'follow',
+                    });
+                     console.log("Đã gửi yêu cầu lưu dữ liệu.");
+                } catch (error) {
+                    console.error('Lỗi khi gửi dữ liệu:', error);
+                } finally {
+                    completeButton.textContent = 'Hoàn thành';
+                    completeButton.disabled = false;
+                    finalMessageModalOverlay.classList.add('hidden');
+                    studentNameInput.value = '';
+                    studentClassInput.value = '';
+                    startGame();
+                }
+            }
+
+            completeButton.addEventListener('click', () => {
+                const studentName = studentNameInput.value.trim();
+                const studentClass = studentClassInput.value.trim();
+                const finalMessage = finalMessageText.textContent;
+                
+                const submissionData = {
+                    timestamp: new Date().toLocaleString('vi-VN'),
+                    studentName: studentName,
+                    studentClass: studentClass,
+                    lesson: currentLessonTitle,
+                    message: finalMessage,
+                };
+                
+                saveDataToGoogleSheet(submissionData);
+            });
+
+            function showConfetti() {
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = `${Math.random() * 100}%`;
+                    confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                    confetti.style.animationDuration = `${2 + Math.random() * 1}s`;
+                    confettiContainer.appendChild(confetti);
+                }
+                setTimeout(() => confettiContainer.innerHTML = '', 3000);
+            }
+
+            // Hàm để hiển thị danh sách chủ đề
+            function showSubjects() {
+                subjectList.innerHTML = '';
+                subjects.forEach((subject, index) => {
+                    const subjectCard = document.createElement('div');
+                    subjectCard.className = 'card';
+                    subjectCard.innerHTML = `
+                        <div class="card-number">${index + 1}</div>
+                        <h4 class="text-base font-bold mb-1">${subject.title}</h4>
+                    `;
+                    subjectCard.addEventListener('click', () => {
+                        currentSubjectLessons = subject.lessons;
+                        showLessons(subject.title, index);
+                    });
+                    subjectList.appendChild(subjectCard);
+                });
+                subjectScreen.classList.remove('hidden');
+                lessonScreen.classList.add('hidden');
+                contentScreen.classList.add('hidden');
+            }
+
+            // Hàm để hiển thị danh sách bài học
+            function showLessons(subjectTitle, subjectIndex) {
+                lessonHeader.textContent = `Chủ đề ${subjectIndex + 1}: ${subjectTitle}`;
+                lessonList.innerHTML = '';
+                currentSubjectLessons.forEach((lessonTitle, index) => {
+                    const lessonCard = document.createElement('div');
+                    lessonCard.className = 'card text-center';
+                    lessonCard.innerHTML = `
+                        <div class="card-number">${index + 1}</div>
+                        <h4 class="font-semibold text-sm">${lessonTitle}</h4>
+                    `;
+                    lessonCard.addEventListener('click', () => {
+                        currentLessonTitle = lessonTitle;
+                        showContent(lessonTitle);
+                    });
+                    lessonList.appendChild(lessonCard);
+                });
+                subjectScreen.classList.add('hidden');
+                lessonScreen.classList.remove('hidden');
+            }
+
+            // Hàm để hiển thị nội dung bài học
+            function showContent(lessonTitle) {
+                contentHeader.textContent = lessonTitle;
+                
+                // Cập nhật nội dung kiến thức
+                if (lessonTitle === "Bài 1. Thông tin và xử lí thông tin") {
+                    knowledgeContent.innerHTML = `
+                        <h4 class="text-lg font-bold mb-2">1. Thông tin và dữ liệu</h4>
+                        <div class="ml-4 space-y-2">
+                            <h5 class="font-semibold">a) Quá trình xử lí thông tin</h5>
+                            <p class="text-gray-700 text-sm">- Thông tin là tất cả những gì mang lại cho chúng ta sự hiểu biết. Quá trình xử lí thông tin gắn liền với nhận thức của con người.</p>
+                            <p class="text-gray-700 text-sm font-medium mt-2">Quá trình xử lí thông tin của máy tính gồm 3 bước:</p>
+                            <ul class="list-decimal ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Tiếp nhận dữ liệu:</strong> Máy tính nhận dữ liệu từ các thiết bị (USB, máy quét) hoặc do con người nhập vào (bàn phím).</li>
+                                <li><strong>Xử lí dữ liệu:</strong> Biến đổi dữ liệu trong bộ nhớ để tạo ra dữ liệu mới. Ví dụ: từ dữ liệu nhiệt độ nhiều năm, phần mềm xử lí để cho thấy xu hướng Trái Đất nóng lên.</li>
+                                <li><strong>Đưa ra kết quả:</strong> Kết quả có thể là thông tin con người hiểu được (văn bản, hình ảnh) hoặc là dữ liệu được lưu trữ (thẻ nhớ) để dùng cho một xử lí khác.</li>
+                            </ul>
+                            <p class="text-gray-700 text-sm mt-2">- Trong tin học, <strong>dữ liệu</strong> là thông tin đã được đưa vào máy tính để máy tính có thể nhận biết và xử lí.</p>
+
+                            <h5 class="font-semibold mt-4">b) Phân biệt dữ liệu và thông tin</h5>
+                            <p class="text-gray-700 text-sm">- Thông tin và dữ liệu có tính độc lập tương đối:</p>
+                            <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li>Cùng một thông tin có thể có nhiều dạng dữ liệu khác nhau (ví dụ: một bài giảng có thể ở dạng ghi chép trong vở, tệp Word, hoặc video).</li>
+                                <li>Một dữ liệu có thể mang nhiều thông tin khác nhau tùy vào ngữ cảnh. Ví dụ: dữ liệu "40°C" có thể mang thông tin "trời rất nóng" (thời tiết) hoặc "sốt cao" (bệnh án).</li>
+                            </ul>
+                            <p class="text-gray-700 text-sm mt-2">- <strong>Thông tin có tính toàn vẹn:</strong> Dữ liệu không đầy đủ có thể làm thông tin sai lệch hoặc không xác định được.</p>
+                        </div>
+                        
+                        <h4 class="text-lg font-bold mt-6 mb-2">2. Đơn vị lưu trữ dữ liệu</h4>
+                        <div class="ml-4 space-y-2">
+                             <p class="text-gray-700 text-sm">- Đơn vị cơ bản là <strong>Bit</strong> (viết tắt là 'b'), là lượng thông tin vừa đủ để xác định chắc chắn một sự kiện có hai trạng thái. Bit nhận một trong hai giá trị là 0 hoặc 1.</p>
+                             <p class="text-gray-700 text-sm">- <strong>Byte</strong> (viết tắt là 'B') là một dãy 8 bit, là đơn vị nhỏ nhất mà máy tính có thể truy cập được. Một Byte có thể biểu diễn 2^8 = 256 giá trị khác nhau.</p>
+                             <p class="text-gray-700 text-sm font-medium mt-2">Các đơn vị lớn hơn:</p>
+                             <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li>1 Kilobyte (KB) = 1024 B</li>
+                                <li>1 Megabyte (MB) = 1024 KB</li>
+                                <li>1 Gigabyte (GB) = 1024 MB</li>
+                                <li>1 Terabyte (TB) = 1024 GB</li>
+                            </ul>
+                        </div>
+
+
+                        <h4 class="text-lg font-bold mt-6 mb-2">3. Lưu trữ, xử lí và truyền thông tin bằng thiết bị số</h4>
+                        <div class="ml-4 space-y-2">
+                            <p class="text-gray-700 text-sm">- <strong>Thiết bị số</strong> là các thiết bị làm việc với thông tin số (lưu trữ, truyền, xử lí).</p>
+                            <p class="text-gray-700 text-sm font-medium mt-2">Ưu điểm của thiết bị số:</p>
+                            <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Lưu trữ:</strong> Dung lượng lớn, chi phí thấp, thiết bị gọn nhẹ, tìm kiếm nhanh và dễ dàng.</li>
+                                <li><strong>Xử lí:</strong> Tốc độ nhanh và chính xác. Máy tính có thể thực hiện hàng chục tỉ phép tính mỗi giây.</li>
+                                <li><strong>Truyền thông:</strong> Tốc độ rất lớn, giúp tương tác "tức thời" qua Internet.</li>
+                            </ul>
+                        </div>
+                    `;
+                } else if (lessonTitle === "Bài 2. Vai trò của thiết bị thông minh và tin học đối với xã hội") {
+                    knowledgeContent.innerHTML = `
+                        <h4 class="text-lg font-bold mb-2">1. Thiết bị thông minh</h4>
+                        <div class="ml-4 space-y-3">
+                            <h5 class="font-semibold">a) Thiết bị thông minh là một hệ thống xử lí thông tin</h5>
+                            <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li>Là các thiết bị điện tử có thể hoạt động một cách tự chủ trong một mức độ nhất định nhờ các phần mềm điều khiển.</li>
+                                <li>Có khả năng "bắt chước" một vài hành vi hay cách tư duy của con người.</li>
+                                <li>Ví dụ: điện thoại thông minh, máy tính bảng, camera an ninh, robot hút bụi, nhà thông minh, xe tự lái.</li>
+                            </ul>
+                            <h5 class="font-semibold mt-2">b) Vai trò của thiết bị thông minh trong CMCN 4.0</h5>
+                             <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Cách mạng công nghiệp 4.0:</strong> Dựa trên nền tảng công nghệ số, tích hợp các công nghệ thông minh để tạo ra quy trình sản xuất mới, thúc đẩy mạnh mẽ nền kinh tế tri thức.</li>
+                                <li><strong>IoT (Internet of Things - Vạn vật kết nối):</strong> Là việc kết nối các thiết bị thông minh với nhau để thu thập và xử lí thông tin tự động, tức thời trên diện rộng (giám sát giao thông, cảnh báo thiên tai, nhà máy thông minh,...).</li>
+                                <li>Thiết bị thông minh là thành phần chủ chốt, đóng vai trò cơ bản trong các hệ thống IoT của cuộc cách mạng công nghiệp 4.0.</li>
+                            </ul>
+                        </div>
+
+                        <h4 class="text-lg font-bold mt-4 mb-2">2. Các thành tựu của tin học</h4>
+                        <div class="ml-4 space-y-3">
+                            <h5 class="font-semibold">a) Đóng góp của tin học với xã hội</h5>
+                            <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Quản lí:</strong> Giúp xử lí công việc nhanh chóng, chính xác, hiệu quả (quản lí ngân hàng, quản lí sản xuất,...).</li>
+                                <li><strong>Tự động hóa:</strong> Robot và các thiết bị thông minh có thể thay thế con người trong nhiều công việc.</li>
+                                <li><strong>Giải quyết các bài toán khoa học kĩ thuật:</strong> Hỗ trợ tính toán, mô phỏng, thiết kế công trình, dự báo thời tiết, giải mã gen,...</li>
+                                <li><strong>Thay đổi cách thức làm việc:</strong> Phổ biến các ứng dụng trực tuyến (dạy và học, mua sắm), ứng dụng văn phòng giúp tăng hiệu quả công việc.</li>
+                                <li><strong>Giao tiếp cộng đồng:</strong> Trao đổi thông tin nhanh chóng qua thư điện tử, mạng xã hội (Facebook, Zalo,...).</li>
+                            </ul>
+                            <h5 class="font-semibold mt-2">b) Một số thành tựu phát triển của Tin học</h5>
+                            <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Hệ điều hành:</strong> Giúp quản lí thông tin, phần cứng và cung cấp giao diện làm việc cho người dùng.</li>
+                                <li><strong>Mạng và Internet:</strong> Cho phép kết nối các máy tính và thiết bị thông minh. Internet là mạng toàn cầu, tạo ra một thế giới "phẳng" về thông tin.</li>
+                                <li><strong>Các ngôn ngữ lập trình bậc cao:</strong> Giúp con người viết ra các chương trình máy tính một cách thuận lợi (Python, C++, Java,...).</li>
+                                <li><strong>Các hệ quản trị cơ sở dữ liệu:</strong> Cung cấp công cụ để tổ chức, cập nhật và truy cập dữ liệu hiệu quả (SQL Server, Oracle, MySQL,...).</li>
+                            </ul>
+                        </div>
+                    `;
+                } else if (lessonTitle === "Bài 7. Thực hành sử dụng thiết bị số thông dụng") {
+                    knowledgeContent.innerHTML = `
+                        <h4 class="text-lg font-bold mb-2">1. Trợ thủ số cá nhân (PDA)</h4>
+                        <div class="ml-4 space-y-3">
+                            <p class="text-gray-700 text-sm">- <strong>Trợ thủ số cá nhân (Personal Digital Assistant - PDA)</strong> là các thiết bị số tích hợp nhiều chức năng và phần mềm ứng dụng hữu ích cho người dùng trong đời sống hàng ngày.</p>
+                            <p class="text-gray-700 text-sm">- Đặc điểm quan trọng là nhỏ gọn và có khả năng kết nối mạng.</p>
+                            <p class="text-gray-700 text-sm">- Các PDA phổ biến là: điện thoại thông minh, máy tính bảng, đồng hồ thông minh, máy đọc sách...</p>
+                            <p class="text-gray-700 text-sm">- Hầu hết các PDA hiện nay chạy trên hai hệ điều hành phổ biến là <strong>iOS (Apple)</strong> và <strong>Android (Google)</strong>.</p>
+                        </div>
+
+                        <h4 class="text-lg font-bold mt-4 mb-2">2. Sử dụng điện thoại thông minh</h4>
+                        <div class="ml-4 space-y-3">
+                            <h5 class="font-semibold">a) Các nút bấm vật lí</h5>
+                             <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Nút khóa (Nút nguồn):</strong> Dùng để bật/tắt máy, hoặc khóa/mở màn hình.</li>
+                                <li><strong>Nút tăng/giảm âm lượng:</strong> Điều chỉnh âm thanh media, chuông báo.</li>
+                            </ul>
+                             <h5 class="font-semibold mt-2">b) Màn hình làm việc</h5>
+                             <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Thanh trạng thái:</strong> Hiển thị tình trạng kết nối (Wifi, 4G), thời gian, phần trăm pin...</li>
+                                <li><strong>Biểu tượng ứng dụng (App):</strong> Lối tắt để mở các phần mềm.</li>
+                                <li><strong>Thanh truy cập nhanh:</strong> Chứa các ứng dụng hay dùng, cố định ở cuối màn hình.</li>
+                                <li><strong>Thanh điều hướng (trên Android):</strong> Gồm các nút ảo như <i>Quay lại</i>, <i>Trang chính (Home)</i> và <i>Tổng quan (Các ứng dụng gần đây)</i>.</li>
+                            </ul>
+                            <h5 class="font-semibold mt-2">c) Một số chức năng và ứng dụng cơ bản</h5>
+                            <ul class="list-disc ml-6 text-gray-700 text-sm space-y-1">
+                                <li><strong>Chức năng thiết yếu:</strong> Gọi điện, Nhắn tin, Quản lý danh bạ.</li>
+                                <li><strong>Ứng dụng thường có sẵn:</strong> Chụp ảnh, Trình duyệt web, Email, Lịch, Máy tính, Báo thức, Chợ ứng dụng (App Store, CH Play)...</li>
+                                <li><strong>Ứng dụng cài đặt thêm:</strong> Các phần mềm học trực tuyến (Zoom, Google Meet), mạng xã hội, lưu trữ đám mây (Google Drive, OneDrive)...</li>
+                            </ul>
+                            <h5 class="font-semibold mt-2">d) Quản lý tệp</h5>
+                            <p class="text-gray-700 text-sm">Người dùng có thể dùng ứng dụng Quản lý tệp để thực hiện các thao tác như mở, xem, sao chép, di chuyển và xóa các tệp tin, thư mục trong bộ nhớ thiết bị hoặc trên thẻ nhớ.</p>
+                        </div>
+                    `;
+                } else if (lessonTitle === "Bài 8. Mạng máy tính trong cuộc sống hiện đại") {
+                    knowledgeContent.innerHTML = `
+                        <h4 class="text-lg font-bold mb-2">1. Mạng LAN và Internet</h4>
+                        <div class="ml-4 space-y-3 text-gray-700 text-sm">
+                            <p>- <strong>Mạng cục bộ (Local Area Network, viết tắt LAN)</strong> là sở hữu của một cá nhân, gia đình hay một cơ quan. Có phạm vi địa lí nhỏ và kết nối trực tiếp qua Hub, Switch, Wifi.</p>
+                            <p>- <strong>Internet là mạng diện rộng (Wide Area Network, viết tắt WAN)</strong>, không thuộc sở hữu của ai, có quy mô toàn cầu. Kết nối qua các Router và nhà cung cấp dịch vụ.</p>
+                        </div>
+
+                        <h4 class="text-lg font-bold mt-4 mb-2">2. Vai trò của Internet</h4>
+                        <div class="ml-4 space-y-3 text-gray-700 text-sm">
+                            <p>Internet là một kho tri thức khổng lồ, có thể truy cập mọi lúc, mọi nơi.</p>
+                            <ul class="list-disc ml-6 space-y-1">
+                                <li><strong>Trong giao tiếp cộng đồng:</strong> Thay đổi cách mọi người tương tác, cho phép liên lạc, chia sẻ kiến thức và nhận phản hồi tức thời.</li>
+                                <li><strong>Trong giáo dục:</strong> Giúp hoạt động giáo dục hiệu quả hơn qua các phần mềm học trực tuyến, nền tảng học tập online,...</li>
+                            </ul>
+                        </div>
+
+                        <h4 class="text-lg font-bold mt-4 mb-2">3. Điện toán đám mây</h4>
+                        <div class="ml-4 space-y-3 text-gray-700 text-sm">
+                             <h5 class="font-semibold">a) Khái niệm</h5>
+                            <p>- Dịch vụ điện toán đám mây là việc chia sẻ các tài nguyên (phần mềm, phần cứng) theo nhu cầu qua Internet, có thể miễn phí hoặc trả phí.</p>
+                            <h5 class="font-semibold mt-2">b) Các loại dịch vụ cơ bản</h5>
+                             <ul class="list-disc ml-6 space-y-1">
+                                <li><strong>SaaS (Software as a service – Phần mềm như là dịch vụ):</strong> Cho thuê phần mềm ứng dụng (ví dụ: Google Docs, Zoom).</li>
+                                <li><strong>PaaS (Platform as a service – Nền tảng như là dịch vụ):</strong> Cho thuê hệ thống nền tảng để phát triển phần mềm (ví dụ: nền tảng bản đồ của Google).</li>
+                                <li><strong>IaaS (Infrastructure as a service – Hạ tầng như dịch vụ):</strong> Cho thuê hạ tầng công nghệ thông tin như máy chủ, thiết bị lưu trữ.</li>
+                            </ul>
+                             <h5 class="font-semibold mt-2">c) Lợi ích</h5>
+                             <ul class="list-disc ml-6 space-y-1">
+                                <li>Tính mềm dẻo và độ sẵn sàng cao.</li>
+                                <li>Chất lượng cao.</li>
+                                <li>Kinh tế hơn.</li>
+                            </ul>
+                        </div>
+
+                        <h4 class="text-lg font-bold mt-4 mb-2">4. Kết nối vạn vật (IoT)</h4>
+                        <div class="ml-4 space-y-3 text-gray-700 text-sm">
+                            <p>- <strong>IoT (Internet of Things)</strong> là việc liên kết các thiết bị thông minh để tự động thu thập, trao đổi và xử lí dữ liệu.</p>
+                             <h5 class="font-semibold mt-2">Lợi ích của IoT:</h5>
+                             <ul class="list-disc ml-6 space-y-1">
+                                <li>Thu thập dữ liệu trên diện rộng, làm việc ở những nơi nguy hiểm.</li>
+                                <li>Hoạt động liên tục, tự động, cung cấp dữ liệu tức thời.</li>
+                                <li>Tiết kiệm chi phí do giảm bớt lao động.</li>
+                                <li>Ví dụ: Thu phí không dừng, nhà thông minh.</li>
+                            </ul>
+                        </div>
+                    `;
+                } else {
+                     knowledgeContent.innerHTML = `
+                        <h4 class="text-base font-bold mb-2">Tóm tắt kiến thức: ${lessonTitle}</h4>
+                        <p class="text-gray-700 text-sm">Nội dung tóm tắt kiến thức cho bài học này đang được cập nhật. Vui lòng quay lại sau.</p>
+                        <p class="mt-4 text-gray-700 text-sm">Trong khi chờ đợi, bạn có thể chuyển qua tab "CỦNG CỐ" để chơi trò chơi và kiểm tra kiến thức của mình nhé!</p>
+                    `;
+                }
+                
+                lessonScreen.classList.add('hidden');
+                contentScreen.classList.remove('hidden');
+                knowledgeTab.click(); // Mặc định hiển thị tab Kiến thức
+            }
+
+            // Xử lý nút quay lại
+            backToSubjectsBtn.addEventListener('click', () => {
+                showSubjects();
+            });
+
+            backToLessonsBtn.addEventListener('click', () => {
+                const subjectTitleWithPrefix = lessonHeader.textContent;
+                const subjectTitle = subjectTitleWithPrefix.substring(subjectTitleWithPrefix.indexOf(':') + 2);
+                const subjectIndex = subjects.findIndex(s => s.title === subjectTitle);
+                showLessons(subjectTitle, subjectIndex);
+            });
+
+
+            backToGameButton.addEventListener('click', () => {
+                quizDisplay.classList.add('hidden');
+                gameGrid.classList.remove('hidden');
+                renderGameGrid(); // Cập nhật lại giao diện sau khi trả lời đúng
+            });
+
+            // Xử lý chuyển tab
+            knowledgeTab.addEventListener('click', () => {
+                knowledgeTab.classList.add('active');
+                quizTab.classList.remove('active');
+                knowledgeContent.classList.remove('hidden');
+                quizContent.classList.add('hidden');
+            });
+
+            quizTab.addEventListener('click', () => {
+                quizTab.classList.add('active');
+                knowledgeTab.classList.remove('active');
+                knowledgeContent.classList.add('hidden');
+                quizContent.classList.remove('hidden');
+                const questionsLength = getQuestionsForLesson(currentLessonTitle).length;
+                if (correctAnswersCount === 0 || correctAnswersCount === questionsLength) {
+                    startGame();
+                } else {
+                    renderGameGrid();
+                }
+            });
+
+            // Khởi tạo giao diện ban đầu
+            showSubjects();
+        });
+    </script>
+
+</body>
+</html>
